@@ -56,7 +56,8 @@ Stop with `Ctrl+C`.
 ## Install as a systemd service (starts on boot)
 
 The unit file uses an `@` template, so `%i` gets filled in with whichever
-username you enable it for — you don't have to edit the file.
+username you enable it for. It assumes the script lives in `/home/<user>/`.
+If you put it elsewhere, see [Installing at a custom location](#installing-at-a-custom-location).
 
 1. Copy both files to the Pi:
    ```bash
@@ -74,6 +75,24 @@ username you enable it for — you don't have to edit the file.
    journalctl -u camserve@$(whoami).service -f    # live logs
    ```
 4. Open `http://<pi-ip>:8000/`.
+
+### Installing at a custom location
+
+If your `camserve.py` lives somewhere other than `/home/<user>/` (e.g. you
+cloned the repo into `/var/www/html/raspi-camera` or `/opt/raspi-camera`),
+patch the unit's paths before reloading. Replace `INSTALL_DIR` with your
+actual path:
+
+```bash
+INSTALL_DIR=/var/www/html/raspi-camera
+sudo sed -i "s|/home/%i|$INSTALL_DIR|g" /etc/systemd/system/camserve@.service
+sudo chown -R $USER:$USER "$INSTALL_DIR"      # so snapshots/ is writable
+sudo systemctl daemon-reload
+sudo systemctl restart camserve@$(whoami).service
+```
+
+If the service was already in a crash-restart loop with the wrong path, run
+`sudo systemctl stop camserve@$(whoami).service` before the `sed`.
 
 Common commands:
 
